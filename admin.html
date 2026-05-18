@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Trị - Toàn Diện & Tự Động Làm Mới</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans min-h-screen">
+
+    <!-- NAV BAR -->
+    <nav class="bg-slate-800 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-lg font-bold text-red-500 uppercase tracking-wider">Hệ Thống Admin Toàn Quyền</h1>
+            <div class="flex items-center gap-4">
+                <span id="adminName" class="text-sm text-gray-300"></span>
+                <a href="index.html" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm font-medium transition shadow">&larr; Xem Trang Chủ</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="container mx-auto px-4 py-8 space-y-8">
+        
+        <!-- KHU VỰC QUẢN LÝ PHIM (FORM + BẢNG PHIM) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="space-y-6 lg:col-span-1">
+                <!-- FORM 1: KHỞI TẠO HOẶC CẬP NHẬT PHIM -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <h2 id="formTitle" class="text-base font-bold mb-4 text-blue-600 border-b pb-2">🎬 1. Khởi Tạo Bộ Phim Mới</h2>
+                    <form id="createNewMovieForm" class="space-y-3">
+                        <input type="hidden" id="editMovieId" value="">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Tên bộ phim</label>
+                            <input type="text" id="newMovieTitle" required placeholder="Nhập tên phim bộ..." class="w-full p-2 border rounded text-sm bg-gray-50 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Thể Loại</label>
+                            <select id="newMovieCategory" class="w-full p-2 border rounded text-sm bg-gray-50 focus:outline-none focus:border-blue-500">
+                                <option value="Anime">Anime</option>
+                                <option value="Hành Động">Hành Động</option>
+                                <option value="Giải Trí">Giải Trí</option>
+                                <option value="Hoạt Hình">Hoạt Hình</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Link Ảnh Bìa</label>
+                            <input type="url" id="newMoviePoster" required placeholder="https://..." class="w-full p-2 border rounded text-sm bg-gray-50 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" id="submitFormBtn" class="flex-grow bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded text-xs transition uppercase">Tạo Khung Phim</button>
+                            <button type="button" id="cancelEditBtn" onclick="exitEditMode()" class="hidden bg-gray-400 hover:bg-gray-500 text-white font-bold px-3 py-2 rounded text-xs transition uppercase">Hủy Sửa</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- FORM 2: THÊM TẬP PHIM -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <h2 class="text-base font-bold mb-4 text-emerald-600 border-b pb-2">➕ 2. Thêm Tập Vào Phim</h2>
+                    <form id="addEpisodeForm" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Chọn Bộ Phim Target</label>
+                            <select id="targetMovieSelect" required class="w-full p-2 border rounded text-sm bg-amber-50 font-medium focus:outline-none focus:border-emerald-500"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Tên Tập Phim</label>
+                            <input type="text" id="epName" required placeholder="Ví dụ: Tập 01..." class="w-full p-2 border rounded text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Đường Dẫn Video URL</label>
+                            <input type="url" id="epUrl" required placeholder="Link .mp4 hoặc link Youtube embed..." class="w-full p-2 border rounded text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded text-xs transition uppercase">Cập Nhật Tập</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- BẢNG ĐIỀU KHIỂN PHIM -->
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200 lg:col-span-2 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                        <h2 class="text-lg font-bold text-slate-700">📋 Quản Lý Danh Sách & Chỉnh Sửa Phim</h2>
+                        <button onclick="resetData()" class="text-xs text-red-500 hover:underline">Xóa sạch phim</button>
+                    </div>
+                    <div class="overflow-x-auto max-h-[510px] overflow-y-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="sticky top-0 bg-slate-100 z-10 shadow-sm">
+                                <tr class="text-gray-600 uppercase text-[11px] font-bold border-b">
+                                    <th class="p-3 w-16">Bìa</th>
+                                    <th class="p-3">Thông Tin Phim</th>
+                                    <th class="p-3">Danh sách tập</th>
+                                    <th class="p-3 text-center w-36">Hành Động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminMovieTable" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BẢNG KIỂM SOÁT TÀI KHOẢN (USER MANAGEMENT) -->
+        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h2 class="text-lg font-bold text-red-600 flex items-center gap-2">👥 3. Hệ Thống Kiểm Soát Tài Khoản Đăng Nhập</h2>
+                <span id="userCount" class="text-xs bg-gray-200 px-2 py-1 rounded-full text-gray-700 font-bold">0 Thành viên</span>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="bg-slate-800 text-white uppercase text-[11px] font-bold">
+                            <th class="p-3 w-16">STT</th>
+                            <th class="p-3">Tên Tài Khoản</th>
+                            <th class="p-3">Mật Khẩu Hiện Tại</th>
+                            <th class="p-3">Vai Trò (Role)</th>
+                            <th class="p-3 text-center">Hành Động Khóa / Đổi Mật Khẩu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminUserTable" class="divide-y divide-gray-200">
+                        <!-- Danh sách tài khoản đăng ký sẽ hiển thị tại đây -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Lớp bảo mật kiểm tra Admin đăng nhập
+        const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+        if (!currentUser || currentUser.role !== 'admin') {
+            alert('Bạn không có quyền truy cập vùng dữ liệu này!'); 
+            window.location.href = 'index.html';
+        } else {
+            document.getElementById('adminName').innerText = `Admin: ${currentUser.username}`;
+        }
+
+        let movies = JSON.parse(localStorage.getItem('movies')) || [];
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+
+        const adminMovieTable = document.getElementById('adminMovieTable');
+        const targetMovieSelect = document.getElementById('targetMovieSelect');
+        const createNewMovieForm = document.getElementById('createNewMovieForm');
+        const addEpisodeForm = document.getElementById('addEpisodeForm');
+        const adminUserTable = document.getElementById('adminUserTable');
+        const userCount = document.getElementById('userCount');
+
+        // --- SECTION 1: QUẢN LÝ PHIM ---
+        function updateAdminUI() {
+            adminMovieTable.innerHTML = '';
+            targetMovieSelect.innerHTML = '<option value="" disabled selected>-- Chọn một bộ phim --</option>';
+
+            if (movies.length === 0) {
+                adminMovieTable.innerHTML = `<tr><td colspan="4" class="text-center p-8 text-gray-400">Không có dữ liệu phim nào.</td></tr>`;
+            } else {
+                movies.forEach((movie, index) => {
+                    targetMovieSelect.innerHTML += `<option value="${movie.id}">${movie.title}</option>`;
+                    let epBadges = '';
+                    if(movie.episodes && movie.episodes.length > 0){
+                        movie.episodes.forEach((ep) => {
+                            epBadges += `<span class="inline-block bg-zinc-100 text-zinc-700 text-[11px] px-2 py-0.5 rounded m-0.5 border border-zinc-200">${ep.name}</span>`;
+                        });
+                    } else { epBadges = '<span class="text-xs text-amber-500 italic">Chưa có tập!</span>'; }
+
+                    adminMovieTable.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="p-3"><img src="${movie.poster}" class="w-12 h-16 object-cover rounded border" onerror="this.src='https://placehold.co/300x450'"></td>
+                            <td class="p-3">
+                                <div class="font-bold text-slate-800">${movie.title}</div>
+                                <span class="inline-block bg-blue-100 text-blue-700 text-[10px] uppercase font-bold px-2 py-0.5 rounded mt-1">${movie.category}</span>
+                            </td>
+                            <td class="p-3 max-w-[200px]"><div class="flex flex-wrap">${epBadges}</div></td>
+                            <td class="p-3 text-center space-x-1">
+                                <button onclick="enterEditMode(${movie.id})" class="bg-amber-50 text-amber-600 hover:bg-amber-500 hover:text-white px-2 py-1 rounded text-xs font-semibold transition">Sửa</button>
+                                <button onclick="deleteMovieBundle(${index})" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white px-2 py-1 rounded text-xs font-semibold transition">Xóa</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+            // Gọi hiển thị danh sách tài khoản đồng bộ kèm theo
+            updateUserUI(); 
+        }
+
+        function enterEditMode(movieId) {
+            const movie = movies.find(m => m.id === movieId);
+            if(!movie) return;
+            document.getElementById('editMovieId').value = movie.id;
+            document.getElementById('newMovieTitle').value = movie.title;
+            document.getElementById('newMovieCategory').value = movie.category;
+            document.getElementById('newMoviePoster').value = movie.poster;
+            document.getElementById('formTitle').innerText = "✏️ Đang Chỉnh Sửa Bộ Phim";
+            document.getElementById('formTitle').className = "text-base font-bold mb-4 text-amber-600 border-b pb-2";
+            document.getElementById('submitFormBtn').innerText = "Lưu Cập Nhật";
+            document.getElementById('submitFormBtn').className = "flex-grow bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 rounded text-xs transition uppercase";
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function exitEditMode() {
+            document.getElementById('editMovieId').value = "";
+            createNewMovieForm.reset();
+            document.getElementById('formTitle').innerText = "🎬 1. Khởi Tạo Bộ Phim Mới";
+            document.getElementById('formTitle').className = "text-base font-bold mb-4 text-blue-600 border-b pb-2";
+            document.getElementById('submitFormBtn').innerText = "Tạo Khung Phim";
+            document.getElementById('submitFormBtn').className = "flex-grow bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded text-xs transition uppercase";
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        createNewMovieForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('editMovieId').value;
+            const title = document.getElementById('newMovieTitle').value.trim();
+            const category = document.getElementById('newMovieCategory').value;
+            const poster = document.getElementById('newMoviePoster').value.trim();
+
+            if (editId) {
+                const movieIndex = movies.findIndex(m => m.id === parseInt(editId));
+                if (movieIndex !== -1) {
+                    movies[movieIndex].title = title;
+                    movies[movieIndex].category = category;
+                    movies[movieIndex].poster = poster;
+                }
+                exitEditMode();
+            } else {
+                movies.push({ id: Date.now(), title, category, poster, episodes: [] });
+                createNewMovieForm.reset();
+            }
+            localStorage.setItem('movies', JSON.stringify(movies));
+            updateAdminUI();
+        });
+
+        addEpisodeForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const targetMovieId = parseInt(targetMovieSelect.value);
+            const movieIndex = movies.findIndex(m => m.id === targetMovieId);
+            if(movieIndex === -1) return;
+
+            movies[movieIndex].episodes.push({
+                name: document.getElementById('epName').value.trim(),
+                url: document.getElementById('epUrl').value.trim()
+            });
+            localStorage.setItem('movies', JSON.stringify(movies));
+            updateAdminUI();
+            addEpisodeForm.reset();
+            alert('Đã cập nhật tập mới!');
+        });
+
+        window.deleteMovieBundle = function(index) {
+            if(confirm(`Bạn chắc chắn muốn xóa phim: "${movies[index].title}"?`)) {
+                movies.splice(index, 1);
+                localStorage.setItem('movies', JSON.stringify(movies));
+                exitEditMode(); updateAdminUI();
+            }
+        }
+
+        window.resetData = function() {
+            if(confirm("Hành động này sẽ xóa sạch dữ liệu phim!")) {
+                movies = []; localStorage.setItem('movies', JSON.stringify(movies));
+                exitEditMode(); updateAdminUI();
+            }
+        }
+
+
+        // --- SECTION 2: HỆ THỐNG KIỂM SOÁT & RESET TÀI KHOẢN TỰ ĐỘNG ---
+        function updateUserUI() {
+            // Lấy lại mảng users mới nhất từ localStorage trước khi render để đảm bảo tính chính xác
+            users = JSON.parse(localStorage.getItem('users')) || [];
+            
+            adminUserTable.innerHTML = '';
+            userCount.innerText = `${users.length} Thành viên`;
+
+            users.forEach((user, index) => {
+                const roleBadge = user.role === 'admin' 
+                    ? `<span class="bg-red-600 text-white text-xs px-2 py-0.5 rounded font-bold uppercase">Admin</span>`
+                    : `<span class="bg-gray-200 text-gray-700 text-xs px-2 py-0.5 rounded">User</span>`;
+
+                let actionButtons = '';
+                if (user.username === currentUser.username) {
+                    actionButtons = `<span class="text-xs text-gray-400 italic font-medium">Tài khoản của bạn (Đang chạy)</span>`;
+                } else {
+                    actionButtons = `
+                        <div class="flex justify-center gap-2">
+                            <button onclick="changeUserPassword('${user.username}')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium px-3 py-1 rounded transition">Đổi mật khẩu</button>
+                            <button onclick="kickUser('${user.username}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-medium px-3 py-1 rounded transition">Xóa / Khóa</button>
+                        </div>
+                    `;
+                }
+
+                adminUserTable.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition text-gray-700">
+                        <td class="p-3 font-semibold text-gray-500">${index + 1}</td>
+                        <td class="p-3 font-bold text-slate-800">${user.username}</td>
+                        <td class="p-3 font-mono text-sm tracking-wider">${user.password}</td>
+                        <td class="p-3">${roleBadge}</td>
+                        <td class="p-3 text-center">${actionButtons}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Đổi mật khẩu -> Lưu -> Tự động reset giao diện tài khoản ngay lập tức
+        window.changeUserPassword = function(username) {
+            const newPassword = prompt(`Nhập mật khẩu MỚI muốn đặt cho tài khoản [${username}]:`);
+            if (newPassword === null) return; 
+            
+            const cleanPassword = newPassword.trim();
+            if (cleanPassword === "") { alert("Mật khẩu không được để trống!"); return; }
+
+            const userIndex = users.findIndex(u => u.username === username);
+            if(userIndex !== -1) {
+                users[userIndex].password = cleanPassword;
+                localStorage.setItem('users', JSON.stringify(users)); // Lưu database
+                alert(`Đổi mật khẩu tài khoản [${username}] thành công!`);
+                
+                updateUserUI(); // RESET VÀ LÀM MỚI MỤC TÀI KHOẢN NGAY LẬP TỨC
+            }
+        }
+
+        // Xóa / Khóa tài khoản -> Lưu -> Tự động reset giao diện tài khoản ngay lập tức
+        window.kickUser = function(username) {
+            if (confirm(`Bạn có chắc chắn muốn XÓA và KHÓA quyền truy cập của tài khoản [${username}] không?`)) {
+                users = users.filter(u => u.username !== username);
+                localStorage.setItem('users', JSON.stringify(users)); // Lưu database
+                alert(`Đã xóa tài khoản [${username}] ra khỏi hệ thống.`);
+                
+                updateUserUI(); // RESET VÀ LÀM MỚI MỤC TÀI KHOẢN NGAY LẬP TỨC
+            }
+        }
+
+        // Chạy lần đầu tiên khi tải trang
+        updateAdminUI();
+    </script>
+</body>
+</html>

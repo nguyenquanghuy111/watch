@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhimHay - Hệ Thống Bảo Mật & Đồng Bộ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white font-sans min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-gray-800 p-4 sticky top-0 z-50 shadow-lg border-b border-gray-700">
+        <div class="container mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <a href="index.html" class="text-2xl font-bold text-red-600 tracking-wider hover:text-red-500 transition">PHIMHAY</a>
+            <div class="w-full sm:w-auto flex-grow max-w-md mx-auto sm:mx-0">
+                <input type="text" id="searchBar" placeholder="Tìm tên phim nhanh..." class="w-full px-4 py-2 rounded bg-gray-700 text-white focus:outline-none border border-transparent focus:border-red-500 text-sm shadow-inner">
+            </div>
+            <div id="navAuthArea" class="flex items-center gap-3 w-full sm:w-auto justify-end text-sm"></div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 flex-grow">
+        
+        <!-- KHU VỰC XEM PHIM & BÌNH LUẬN -->
+        <div id="videoPlayerContainer" class="hidden mb-12 bg-black p-4 rounded-lg shadow-2xl border border-gray-800">
+            <div class="flex justify-between items-center mb-4">
+                <div class="truncate mr-4">
+                    <h2 id="playingTitle" class="text-xl md:text-2xl font-bold text-red-500 truncate">Đang xem: </h2>
+                    <p id="playingEpisode" class="text-sm text-gray-400 mt-1">Tập: Chưa chọn</p>
+                </div>
+                <button onclick="closePlayer()" class="bg-gray-800 hover:bg-red-600 text-white font-bold px-3 py-1 rounded transition text-sm shrink-0">&times; Đóng máy</button>
+            </div>
+            
+            <div class="max-w-4xl mx-auto bg-zinc-950 rounded overflow-hidden shadow-inner">
+                <iframe id="youtubePlayer" class="hidden w-full h-[250px] sm:h-[400px] md:h-[500px]" src="" frameborder="0" allowfullscreen></iframe>
+                <video id="mp4Player" class="hidden w-full h-[250px] sm:h-[400px] md:h-[500px]" controls src=""></video>
+            </div>
+
+            <!-- Khối chọn tập phim -->
+            <div class="mt-6 max-w-4xl mx-auto">
+                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Danh sách Tập:</h3>
+                <div id="episodeList" class="flex flex-wrap gap-2 border-b border-gray-800 pb-6"></div>
+            </div>
+
+            <!-- KHU VỰC BÌNH LUẬN TẬP PHIM -->
+            <div class="mt-6 max-w-4xl mx-auto bg-gray-900 p-4 rounded-lg border border-gray-800">
+                <h3 class="text-base font-bold text-gray-200 mb-4 flex items-center gap-2">💬 Thảo Luận Tập Phim</h3>
+                
+                <!-- Form gửi bình luận -->
+                <form id="commentForm" class="flex gap-2 mb-4">
+                    <input type="text" id="commentInput" required placeholder="Viết bình luận của bạn tại đây..." class="flex-grow bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded text-sm font-medium transition">Gửi</button>
+                </form>
+
+                <!-- Danh sách bình luận hiển thị -->
+                <div id="commentBox" class="space-y-3 max-h-60 overflow-y-auto pr-2 text-sm divide-y divide-gray-800">
+                    <!-- Bình luận đổ ra ở đây -->
+                </div>
+            </div>
+        </div>
+
+        <!-- BỘ LỌC THỂ LOẠI (FILTER) -->
+        <div class="mb-8 flex flex-wrap gap-2 items-center text-sm">
+            <span class="text-gray-400 font-medium">Thể loại:</span>
+            <button onclick="filterCategory('Tất Cả')" class="cat-btn bg-red-600 text-white px-3 py-1.5 rounded-md font-medium transition">Tất Cả</button>
+            <button onclick="filterCategory('Anime')" class="cat-btn bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-md font-medium transition">Anime</button>
+            <button onclick="filterCategory('Hành Động')" class="cat-btn bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-md font-medium transition">Hành Động</button>
+            <button onclick="filterCategory('Giải Trí')" class="cat-btn bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-md font-medium transition">Giải Trí</button>
+            <button onclick="filterCategory('Hoạt Hình')" class="cat-btn bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-md font-medium transition">Hoạt Hình</button>
+        </div>
+
+        <!-- DANH SÁCH PHIM -->
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl md:text-2xl font-semibold border-l-4 border-red-600 pl-3">Kho Phim Hệ Thống</h2>
+            <span id="movieCount" class="text-sm text-gray-400 bg-gray-800 px-3 py-1 rounded-full">0 bộ phim</span>
+        </div>
+        
+        <div id="movieGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6"></div>
+    </main>
+
+    <!-- FORM ĐĂNG NHẬP POPUP -->
+    <div id="authModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 p-6 rounded-xl w-full max-w-sm border border-gray-700 relative shadow-2xl">
+            <button onclick="toggleAuthModal(false)" class="absolute top-3 right-3 text-gray-400 hover:text-white text-xl">&times;</button>
+            <div class="flex justify-around border-b border-gray-700 pb-3 mb-4 font-bold text-sm">
+                <button id="tabLogin" onclick="switchTab('login')" class="text-red-500 border-b-2 border-red-500 pb-1">ĐĂNG NHẬP</button>
+                <button id="tabRegister" onclick="switchTab('register')" class="text-gray-400 pb-1">ĐĂNG KÝ</button>
+            </div>
+            <form id="authForm" class="space-y-4">
+                <input type="hidden" id="authMode" value="login">
+                <div>
+                    <label class="block text-xs text-gray-400 uppercase mb-1">Tên tài khoản</label>
+                    <input type="text" id="authUsername" required class="w-full p-2.5 rounded bg-gray-700 border border-gray-600 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 uppercase mb-1">Mật khẩu</label>
+                    <input type="password" id="authPassword" required class="w-full p-2.5 rounded bg-gray-700 border border-gray-600 text-sm">
+                </div>
+                <button type="submit" id="authSubmitBtn" class="w-full bg-red-600 hover:bg-red-700 py-2.5 rounded font-bold text-sm uppercase tracking-wide">Xác Nhận</button>
+            </form>
+        </div>
+    </div>
+
+    <footer class="bg-gray-850 border-t border-gray-800 text-center py-4 text-xs text-gray-500 mt-auto">
+        &copy; 2026 PhimHay Pro Upgrade Edition.
+    </footer>
+
+    <script>
+        // Khởi tạo hệ thống tài khoản mặc định
+        if(!localStorage.getItem('users')) {
+            localStorage.setItem('users', JSON.stringify([{ username: 'admin', password: 'admin123', role: 'admin' }]));
+        }
+
+        let movies = JSON.parse(localStorage.getItem('movies')) || [];
+        let currentSelectedCategory = "Tất Cả";
+        let activeMovieId = null;
+        let activeEpisodeName = null;
+
+        const movieGrid = document.getElementById('movieGrid');
+        const searchBar = document.getElementById('searchBar');
+        const movieCount = document.getElementById('movieCount');
+        const navAuthArea = document.getElementById('navAuthArea');
+        const authModal = document.getElementById('authModal');
+        const authForm = document.getElementById('authForm');
+        const commentForm = document.getElementById('commentForm');
+        const commentBox = document.getElementById('commentBox');
+
+        function getLogedInUser() { return JSON.parse(sessionStorage.getItem('currentUser')); }
+
+        // HÀM KIỂM TRA TÀI KHOẢN CÓ HỢP LỆ VỚI DATABASE KHÔNG (Mới nâng cấp)
+        function validateSessionWithDatabase() {
+            const sessionUser = getLogedInUser();
+            if (!sessionUser) return null;
+
+            const databaseUsers = JSON.parse(localStorage.getItem('users')) || [];
+            // Tìm tài khoản xem có trùng khớp cả username lẫn password hay không
+            const matchedUser = databaseUsers.find(u => u.username === sessionUser.username && u.password === sessionUser.password);
+            
+            if (!matchedUser) {
+                // Tài khoản đã bị Admin sửa pass hoặc xóa bỏ khỏi hệ thống
+                sessionStorage.removeItem('currentUser');
+                alert("Phiên đăng nhập hết hạn hoặc tài khoản đã bị thay đổi thông tin từ Admin! Vui lòng đăng nhập lại.");
+                checkLoginStatus();
+                return null;
+            }
+            return matchedUser;
+        }
+
+        function checkLoginStatus() {
+            const user = getLogedInUser();
+            if (user) {
+                let adminBtn = user.role === 'admin' ? `<a href="admin.html" class="bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded font-medium transition">Kênh Admin</a>` : '';
+                navAuthArea.innerHTML = `<span>Hi, <b class="text-red-400">${user.username}</b></span>${adminBtn}<button onclick="logout()" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded transition">Đăng xuất</button>`;
+            } else {
+                navAuthArea.innerHTML = `<button onclick="openAuthModal('login')" class="bg-red-600 hover:bg-red-700 px-4 py-1.5 rounded font-medium transition shadow">Đăng nhập</button>`;
+                closePlayer();
+            }
+        }
+
+        function toggleAuthModal(show) { show ? authModal.classList.remove('hidden') : authModal.classList.add('hidden'); }
+        function openAuthModal(mode) { toggleAuthModal(true); switchTab(mode); }
+        
+        function switchTab(mode) {
+            document.getElementById('authMode').value = mode;
+            if (mode === 'login') {
+                document.getElementById('tabLogin').className = "text-red-500 border-b-2 border-red-500 pb-1";
+                document.getElementById('tabRegister').className = "text-gray-400 pb-1";
+                document.getElementById('authSubmitBtn').innerText = "Đăng Nhập";
+            } else {
+                document.getElementById('tabRegister').className = "text-red-500 border-b-2 border-red-500 pb-1";
+                document.getElementById('tabLogin').className = "text-gray-400 pb-1";
+                document.getElementById('authSubmitBtn').innerText = "Đăng Ký";
+            }
+        }
+
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const mode = document.getElementById('authMode').value;
+            const userInp = document.getElementById('authUsername').value.trim().toLowerCase();
+            const passInp = document.getElementById('authPassword').value.trim();
+            let usersList = JSON.parse(localStorage.getItem('users')) || [];
+
+            if (mode === 'login') {
+                const foundUser = usersList.find(u => u.username === userInp && u.password === passInp);
+                if (foundUser) {
+                    sessionStorage.setItem('currentUser', JSON.stringify(foundUser));
+                    toggleAuthModal(false); authForm.reset(); checkLoginStatus();
+                } else { alert('Sai tài khoản hoặc mật khẩu không chính xác!'); }
+            } else {
+                if (usersList.some(u => u.username === userInp)) { alert('Tên tài khoản này đã tồn tại!'); return; }
+                usersList.push({ username: userInp, password: passInp, role: 'user' });
+                localStorage.setItem('users', JSON.stringify(usersList));
+                alert('Đăng ký tài khoản mới thành công! Hãy đăng nhập.'); switchTab('login');
+            }
+        });
+
+        function logout() { sessionStorage.removeItem('currentUser'); checkLoginStatus(); }
+
+        function filterCategory(catName) {
+            currentSelectedCategory = catName;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.className = "cat-btn bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-md font-medium transition";
+            });
+            event.target.className = "cat-btn bg-red-600 text-white px-3 py-1.5 rounded-md font-medium transition";
+            applyFilterAndSearch();
+        }
+
+        function applyFilterAndSearch() {
+            const keyword = searchBar.value.toLowerCase().trim();
+            let result = movies;
+            if(currentSelectedCategory !== "Tất Cả") {
+                result = result.filter(m => m.category === currentSelectedCategory);
+            }
+            if(keyword !== "") {
+                result = result.filter(m => m.title.toLowerCase().includes(keyword));
+            }
+            renderMovies(result);
+        }
+
+        function renderMovies(movieList) {
+            movieGrid.innerHTML = '';
+            movieCount.innerText = `${movieList.length} bộ phim`;
+            if(movieList.length === 0) {
+                movieGrid.innerHTML = `<p class="col-span-full text-center py-12 text-gray-500">Không có phim thuộc danh mục này.</p>`;
+                return;
+            }
+            movieList.forEach((movie) => {
+                const totalEp = movie.episodes ? movie.episodes.length : 0;
+                movieGrid.innerHTML += `
+                    <div class="bg-gray-800 rounded-lg overflow-hidden shadow-lg hover:scale-105 hover:shadow-red-900/20 transition duration-300 cursor-pointer group flex flex-col justify-between" onclick="openMovieDeck(${movie.id})">
+                        <div class="relative overflow-hidden h-60 bg-gray-700">
+                            <img src="${movie.poster}" alt="poster" class="w-full h-full object-cover group-hover:opacity-75 transition">
+                            <span class="absolute top-2 left-2 bg-red-600 text-white text-[11px] px-2 py-0.5 rounded font-bold uppercase shadow">${movie.category}</span>
+                            <span class="absolute bottom-2 right-2 bg-black/80 text-gray-300 text-[11px] px-2 py-0.5 rounded">${totalEp} Tập</span>
+                        </div>
+                        <div class="p-3 bg-gray-800 flex-grow flex flex-col justify-center">
+                            <h3 class="font-medium text-sm line-clamp-2 text-gray-200 group-hover:text-red-500 transition">${movie.title}</h3>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openMovieDeck(movieId) {
+            // Bước chặn bảo mật nâng cấp: Xác thực thông tin tài khoản với database thực tế trước khi mở phim
+            const validUser = validateSessionWithDatabase();
+            if (!validUser) { openAuthModal('login'); return; }
+
+            const movie = movies.find(m => m.id === movieId);
+            if (!movie || !movie.episodes || movie.episodes.length === 0) { alert("Phim chưa cập nhật tập!"); return; }
+
+            activeMovieId = movieId;
+            document.getElementById('playingTitle').innerText = movie.title;
+            document.getElementById('videoPlayerContainer').classList.remove('hidden');
+            
+            const episodeListContainer = document.getElementById('episodeList');
+            episodeListContainer.innerHTML = '';
+            
+            movie.episodes.forEach((ep) => {
+                episodeListContainer.innerHTML += `
+                    <button onclick="playEpisode('${ep.url}', '${ep.name}', this)" class="ep-btn bg-gray-800 hover:bg-red-600 text-gray-200 hover:text-white px-4 py-2 rounded text-xs font-medium transition border border-gray-700">
+                        ${ep.name}
+                    </button>
+                `;
+            });
+            const firstButton = episodeListContainer.querySelector('.ep-btn');
+            if (firstButton) firstButton.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function playEpisode(url, epName, buttonElement) {
+            activeEpisodeName = epName;
+            document.getElementById('playingEpisode').innerText = `Đang phát: ${epName}`;
+            
+            document.querySelectorAll('.ep-btn').forEach(btn => {
+                btn.className = "ep-btn bg-gray-800 hover:bg-red-600 text-gray-200 hover:text-white px-4 py-2 rounded text-xs font-medium transition border border-gray-700";
+            });
+            buttonElement.className = "ep-btn bg-red-600 text-white border border-red-500 px-4 py-2 rounded text-xs font-medium transition";
+
+            const ytPlayer = document.getElementById('youtubePlayer');
+            const mp4Player = document.getElementById('mp4Player');
+            ytPlayer.classList.add('hidden'); ytPlayer.src = "";
+            mp4Player.classList.add('hidden'); mp4Player.src = ""; mp4Player.pause();
+
+            if (url.includes('youtube.com/embed') || url.includes('youtube.com') || url.includes('youtu.be')) {
+                let embedUrl = url;
+                if(url.includes('watch?v=')) embedUrl = url.replace('watch?v=', 'embed/');
+                else if(url.includes('youtu.be/')) embedUrl = url.replace('youtu.be/', 'youtube.com/embed/');
+                ytPlayer.src = embedUrl; ytPlayer.classList.remove('hidden');
+            } else {
+                mp4Player.src = url; mp4Player.classList.remove('hidden'); mp4Player.load(); mp4Player.play().catch(e=>({}));
+            }
+
+            loadComments();
+        }
+
+        function loadComments() {
+            commentBox.innerHTML = '';
+            let allComments = JSON.parse(localStorage.getItem('globalComments')) || [];
+            let filteredComments = allComments.filter(c => c.movieId === activeMovieId && c.episodeName === activeEpisodeName);
+
+            if(filteredComments.length === 0) {
+                commentBox.innerHTML = `<p class="text-gray-500 italic py-2 text-xs">Chưa có thảo luận nào cho tập này. Hãy là người đầu tiên để lại ý kiến!</p>`;
+                return;
+            }
+
+            filteredComments.forEach(c => {
+                commentBox.innerHTML += `
+                    <div class="py-2.5">
+                        <div class="flex justify-between items-center text-xs text-gray-400 mb-1">
+                            <span class="font-bold text-red-400">${c.user}</span>
+                            <span>${c.time}</span>
+                        </div>
+                        <p class="text-gray-200">${c.text}</p>
+                    </div>
+                `;
+            });
+            commentBox.scrollTop = commentBox.scrollHeight;
+        }
+
+        commentForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            // Bước chặn bảo mật nâng cấp: Phải là tài khoản hợp lệ (chưa bị xóa/sửa) mới gửi được comment
+            const validUser = validateSessionWithDatabase();
+            if(!validUser) return;
+
+            const text = document.getElementById('commentInput').value.trim();
+            if(!activeMovieId || !activeEpisodeName || !text) return;
+
+            let allComments = JSON.parse(localStorage.getItem('globalComments')) || [];
+            const newComment = {
+                movieId: activeMovieId,
+                episodeName: activeEpisodeName,
+                user: validUser.username,
+                text: text,
+                time: new Date().toLocaleString('vi-VN', {hour: '2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'})
+            };
+
+            allComments.push(newComment);
+            localStorage.setItem('globalComments', JSON.stringify(allComments));
+            document.getElementById('commentInput').value = '';
+            loadComments();
+        });
+
+        function closePlayer() {
+            const ytPlayer = document.getElementById('youtubePlayer');
+            const mp4Player = document.getElementById('mp4Player');
+            ytPlayer.src = ""; mp4Player.src = ""; mp4Player.pause();
+            ytPlayer.classList.add('hidden'); mp4Player.classList.add('hidden');
+            document.getElementById('videoPlayerContainer').classList.add('hidden');
+            activeMovieId = null; activeEpisodeName = null;
+        }
+
+        searchBar.addEventListener('input', applyFilterAndSearch);
+
+        // Khởi chạy đồng bộ hệ thống khi tải trang
+        validateSessionWithDatabase();
+        checkLoginStatus();
+        renderMovies(movies);
+    </script>
+</body>
+</html>
